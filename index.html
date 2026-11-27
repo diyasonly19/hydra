@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hydra</title>
+<meta name="description" content="Hydra, your friendly hydration reminder.">
+<meta name="theme-color" content="#0ea5c6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root {
+    --bg: #f2f8fb;
+    --card: #ffffff;
+    --ink: #0f2a37;
+    --muted: #5b7482;
+    --line: #e1edf3;
+    --accent: #0ea5c6;
+    --accent-2: #38bdf8;
+    --accent-soft: #e0f4fa;
+    --good: #16a34a;
+    --warn: #d97706;
+    --shadow: 0 1px 2px rgba(15,42,55,.05), 0 8px 24px rgba(15,42,55,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1820;
+      --card: #12232d;
+      --ink: #e6f3f8;
+      --muted: #8fa9b6;
+      --line: #1f3542;
+      --accent: #22c3e6;
+      --accent-2: #38bdf8;
+      --accent-soft: #123341;
+      --good: #4ade80;
+      --warn: #fbbf24;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 36px; height: 36px; }
+  .brand h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  .brand p { margin: 0; color: var(--muted); font-size: 13px; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 12px; }
+  .icon-btn { background: var(--card); color: var(--ink); width: 42px; height: 42px; display: grid; place-items: center; box-shadow: var(--shadow); }
+  .icon-btn svg { width: 22px; height: 22px; }
+  .card { background: var(--card); border-radius: 20px; box-shadow: var(--shadow); padding: 20px; margin-bottom: 14px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+
+  .banner { display: none; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; margin-bottom: 14px; background: var(--accent-soft); }
+  .banner.show { display: flex; }
+  .banner p { margin: 0; flex: 1; font-size: 14px; }
+  .banner .btn { white-space: nowrap; }
+
+  .hero { display: flex; align-items: center; gap: 20px; }
+  .ring { position: relative; width: 150px; height: 150px; flex: none; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .track { stroke: var(--line); }
+  .ring .bar { stroke: url(#grad); transition: stroke-dashoffset .6s ease; }
+  .ring .label { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring .big { font-size: 30px; font-weight: 700; line-height: 1.1; }
+  .ring .small { font-size: 13px; color: var(--muted); }
+  .hero-text { min-width: 0; }
+  .hero-text .greet { font-size: 20px; font-weight: 650; margin: 0 0 4px; }
+  .hero-text .sub { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 5px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+  .pill.off .dot { background: var(--warn); }
+
+  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .btn { background: var(--accent); color: #fff; padding: 12px 14px; font-weight: 600; }
+  .btn:hover { filter: brightness(1.05); }
+  .btn.ghost { background: var(--accent-soft); color: var(--ink); }
+  .btn.plain { background: transparent; color: var(--muted); }
+  .quick .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 8px; background: var(--accent-soft); color: var(--ink); }
+  .quick .btn b { font-size: 22px; }
+  .quick .btn span { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .custom { display: flex; gap: 8px; margin-top: 10px; }
+  .custom input { flex: 1; min-width: 0; }
+  input, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .log { list-style: none; margin: 0; padding: 0; }
+  .log li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .log li:first-child { border-top: 0; }
+  .log .t { color: var(--muted); width: 74px; flex: none; font-variant-numeric: tabular-nums; font-size: 14px; }
+  .log .what { flex: 1; }
+  .log .x { background: transparent; color: var(--muted); width: 32px; height: 32px; border-radius: 8px; }
+  .log .x:hover { background: var(--accent-soft); }
+  .empty { color: var(--muted); font-size: 14px; margin: 0; }
+
+  .summary { font-size: 15px; margin: 0 0 14px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .stat { background: var(--bg); border-radius: 14px; padding: 10px 12px; }
+  .stat b { display: block; font-size: 20px; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 120px; }
+  .day { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+  .day .col { width: 100%; max-width: 30px; border-radius: 8px 8px 4px 4px; background: var(--accent-2); opacity: .55; min-height: 3px; transition: height .4s; }
+  .day.today .col { opacity: 1; background: var(--accent); }
+  .day.met .col { opacity: 1; }
+  .day small { font-size: 11px; color: var(--muted); }
+
+  /* Settings */
+  dialog { border: 0; border-radius: 24px; padding: 0; width: min(480px, calc(100% - 32px)); background: var(--card); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(8,22,30,.45); }
+  .dlg { padding: 22px; }
+  .dlg h3 { margin: 0 0 16px; font-size: 20px; }
+  .field { margin-bottom: 14px; }
+  .field label, .field .lbl { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .field .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row input, .row select, .field > input, .field > select { width: 100%; }
+  .days { display: flex; gap: 6px; flex-wrap: wrap; }
+  .days button { background: var(--bg); color: var(--ink); border: 1px solid var(--line); padding: 7px 0; width: 44px; font-size: 13px; border-radius: 10px; }
+  .days button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .toggle input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .dlg-actions { display: flex; gap: 8px; justify-content: space-between; margin-top: 18px; flex-wrap: wrap; }
+  .dlg-actions .right { display: flex; gap: 8px; margin-left: auto; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; opacity: 0; transition: .25s; pointer-events: none; z-index: 30; max-width: calc(100% - 32px); }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  .btn.small { padding: 8px 12px; font-size: 14px; display: inline-block; text-decoration: none; }
+  a.btn.ghost { color: var(--ink); }
+  .steps { margin: 0; padding-left: 20px; display: grid; gap: 14px; font-size: 15px; }
+  .steps li::marker { color: var(--accent); font-weight: 700; }
+  .links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .topic { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+  .topic code { flex: 1; min-width: 0; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+  .setup[hidden] { display: none; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 8px; }
+  footer button { background: none; color: var(--muted); text-decoration: underline; padding: 4px; font-size: 12px; }
+
+  @media (max-width: 440px) {
+    .hero { flex-direction: column; text-align: center; }
+    .ring { width: 170px; height: 170px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0ea5c6"/>
+    </linearGradient>
+    <symbol id="drop" viewBox="0 0 64 64">
+      <path d="M32 5C32 5 12 28 12 41a20 20 0 0 0 40 0C52 28 32 5 32 5z" fill="url(#grad)"/>
+      <path d="M22 42a10 10 0 0 0 10 10" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".7"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg aria-hidden="true"><use href="#drop"/></svg>
+      <div>
+        <h1>Hydra</h1>
+        <p id="today-date">Your hydration buddy</p>
+      </div>
+    </div>
+    <button class="icon-btn" id="open-settings" aria-label="Settings" title="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <div class="banner" id="install-banner">
+    <p id="install-text"><b>Add Hydra to your home screen</b> so it opens like a normal app.</p>
+    <button class="btn" id="install-app">Install</button>
+    <button class="btn plain" id="install-hide" aria-label="Hide">✕</button>
+  </div>
+
+  <section class="card setup" id="setup-card">
+    <h2>Turn on reminders</h2>
+    <ol class="steps">
+      <li>
+        <b>Install the free ntfy app</b> on your phone.
+        <div class="links">
+          <a class="btn ghost small" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Get ntfy on Google Play</a>
+        </div>
+      </li>
+      <li>
+        <b>Subscribe to your private channel.</b> In ntfy, tap <b>+</b>, paste this name, and tap <b>Subscribe</b>.
+        <div class="topic">
+          <code id="topic-name">…</code>
+          <button class="btn ghost small" id="copy-topic">Copy</button>
+        </div>
+        <a class="btn ghost small" id="open-ntfy" href="#">Or open it in ntfy directly</a>
+      </li>
+      <li>
+        <b>Check it works.</b>
+        <div class="links"><button class="btn ghost small" id="send-test">Send me a test reminder</button></div>
+      </li>
+      <li>
+        <b>Start your reminders.</b>
+        <div class="links"><button class="btn" id="connect">It worked, start my reminders</button></div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <div class="hero">
+      <div class="ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="12"/>
+          <circle class="bar" id="ring-bar" cx="60" cy="60" r="52" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
+        </svg>
+        <div class="label">
+          <div class="big" id="ring-ml">0</div>
+          <div class="small" id="ring-goal">of 2,000 ml</div>
+        </div>
+      </div>
+      <div class="hero-text">
+        <p class="greet" id="greet">Hello!</p>
+        <p class="sub" id="next-reminder">Getting your schedule ready…</p>
+        <span class="pill off" id="notify-pill"><span class="dot"></span><span id="notify-pill-text">Reminders not set up</span></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Log a drink</h2>
+    <div class="quick">
+      <button class="btn" data-add="sip"><b>💧</b>Sips<span id="sip-ml">80 ml</span></button>
+      <button class="btn" data-add="glass"><b>🥛</b>Glass<span id="glass-ml">250 ml</span></button>
+      <button class="btn" data-add="bottle"><b>🍶</b>Bottle<span>500 ml</span></button>
+    </div>
+    <form class="custom" id="custom-form">
+      <input type="number" id="custom-ml" min="1" max="3000" step="1" placeholder="Other amount (ml)" inputmode="numeric" aria-label="Other amount in millilitres">
+      <button class="btn ghost" type="submit">Add</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Today</h2>
+    <p class="summary" id="summary"></p>
+    <div class="stats">
+      <div class="stat"><b id="stat-drinks">0</b><span>drinks logged</span></div>
+      <div class="stat"><b id="stat-reminders">0</b><span>from reminders</span></div>
+      <div class="stat"><b id="stat-streak">0</b><span>day goal streak</span></div>
+    </div>
+    <ul class="log" id="log"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Last 7 days</h2>
+    <div class="week" id="week"></div>
+  </section>
+
+  <footer>
+    Your water log is saved on this phone only.
+    <button id="test-remind">Send a test reminder</button>
+    <button id="show-setup">Reminder setup</button>
+  </footer>
+</div>
+
+<!-- Settings -->
+<dialog id="settings">
+  <form class="dlg" id="settings-form" method="dialog">
+    <h3>Your schedule</h3>
+    <div class="field">
+      <div class="lbl">Remind me between</div>
+      <div class="row">
+        <input type="time" id="s-start" aria-label="Start time" required>
+        <input type="time" id="s-end" aria-label="End time" required>
+      </div>
+    </div>
+    <div class="field">
+      <label for="s-interval">How often</label>
+      <select id="s-interval">
+        <option value="15">Every 15 minutes</option>
+        <option value="20">Every 20 minutes</option>
+        <option value="30">Every 30 minutes</option>
+        <option value="45">Every 45 minutes</option>
+        <option value="60">Every hour</option>
+        <option value="90">Every 1½ hours</option>
+        <option value="120">Every 2 hours</option>
+      </select>
+    </div>
+    <div class="field">
+      <div class="lbl">On these days</div>
+      <div class="days" id="s-days"></div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="s-goal">Daily goal (ml)</label>
+        <input type="number" id="s-goal" min="250" max="6000" step="50">
+      </div>
+      <div class="field">
+        <label for="s-snooze">Snooze for</label>
+        <select id="s-snooze">
+          <option value="5">5 minutes</option>
+          <option value="10">10 minutes</option>
+          <option value="15">15 minutes</option>
+          <option value="30">30 minutes</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="s-sip">3–4 sips is about (ml)</label>
+        <input type="number" id="s-sip" min="10" max="500" step="5">
+      </div>
+      <div class="field">
+        <label for="s-glass">My glass holds (ml)</label>
+        <input type="number" id="s-glass" min="50" max="1500" step="10">
+      </div>
+    </div>
+    <div class="field toggle">
+      <label for="s-paused" style="margin:0">Pause reminders for the rest of today</label>
+      <input type="checkbox" id="s-paused">
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="btn plain" id="s-reset">Reset to defaults</button>
+      <div class="right">
+        <button type="button" class="btn ghost" id="s-cancel">Cancel</button>
+        <button type="submit" class="btn" id="s-save">Save</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
